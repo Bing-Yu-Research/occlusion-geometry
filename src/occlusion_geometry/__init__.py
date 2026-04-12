@@ -1,5 +1,6 @@
 """
-occlusion-geometry: Exact analytical occlusion判定 for convex geometries.
+occlusion-geometry: Exact and efficient occlusion determination for convex geometries under spherical occlusion.
+
 
 This library provides exact analytical methods for determining if convex
 geometric bodies are fully occluded by spherical occluders from a point
@@ -26,8 +27,8 @@ Example:
     >>> print(f"Cylinder is {'occluded' if is_occluded else 'visible'}")
 """
 
-__version__ = "0.1.0"
-__author__ = "Occlusion Geometry Team"
+__version__ = "0.1.1"
+__author__ = "Bing-Yu Research Team"
 
 # Core primitives
 from .primitives.point import Point

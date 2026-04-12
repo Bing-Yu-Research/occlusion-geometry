@@ -1,27 +1,57 @@
+
 # occlusion-geometry
 
-Exact analytical occlusion判定 for convex geometries.
+[![PyPI version](https://img.shields.io/pypi/v/occlusion-geometry.svg)](https://pypi.org/project/occlusion-geometry/)
+[![Python versions](https://img.shields.io/pypi/pyversions/occlusion-geometry.svg)](https://pypi.org/project/occlusion-geometry/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A Python library for exact analytical and geometry-exact occlusion determination for convex bodies under spherical occlusion.
 
 ## Overview
 
-This library provides exact analytical methods for determining if convex geometric bodies are fully occluded by spherical occluders from a point observer's viewpoint.
+`occlusion-geometry` provides efficient and exact occlusion tests for the following setting:
 
-The core insight is that for a convex body B to be fully occluded by a sphere S from observer A, B must be completely contained within the "shadow cone" (umbra) formed by A and S.
+- a **point observer** \(A\),
+- a **spherical occluder** \(S\),
+- a **convex target body** \(B\),
+- and **pure geometric occlusion only** (no transparency, no radiometric effects).
 
-For cylinders, the library implements the exact quartic equation method derived in the accompanying paper, which reduces the occlusion problem to finding roots of a quartic polynomial via the companion matrix method.
+The core idea is:
 
-## Key Features
+> A convex body \(B\) is fully occluded by a spherical occluder \(S\) from observer \(A\) if and only if \(B\) is fully contained in the shadow cone (umbra) induced by \(A\) and \(S\), together with the required depth ordering.
 
-- **Exact analytical判定**: No approximations or sampling for cylinder occlusion
-- **Quartic equation solver**: Companion matrix eigenvalue method for numerical stability
-- **Multiple geometry support**: Cylinders, cones, cuboids, prisms, frustums, and generic convex bodies
-- **Coordinate transformations**: Automatic alignment to standard cone-oriented frame
-- **Comprehensive testing**: Numerical validation against dense ray sampling
+For cylindrical targets, this library implements an exact analytical criterion derived from a quartic equation.  
+For polyhedral convex bodies, exact occlusion checking is performed through cone containment of the relevant extreme points.
+
+This repository accompanies our research on fast and exact occlusion determination for convex geometries.
+
+## Features
+
+- **Exact analytical cylinder occlusion**
+  - Reduces the continuous circle-extremum problem to quartic root finding.
+- **Exact geometric occlusion for polyhedral convex bodies**
+  - Includes cuboids, prisms, frustums, and vertex-defined convex bodies.
+- **No sampling in core decision logic**
+  - Sampling is used only in validation and benchmarking.
+- **Efficient coordinate normalization**
+  - Automatically transforms scenes into a cone-aligned frame.
+- **Research-oriented implementation**
+  - Includes tests, numerical validation, and benchmark scripts.
 
 ## Installation
 
+### Install from PyPI
+
 ```bash
-pip install -e .
+pip install occlusion-geometry
+```
+
+### Install for development
+
+```bash
+git clone https://github.com/Bing-Yu-Research/occlusion-geometry.git
+cd occlusion-geometry
+pip install -e .[dev]
 ```
 
 ## Quick Start
@@ -29,97 +59,129 @@ pip install -e .
 ```python
 from occlusion_geometry import Point, Sphere, Cylinder, is_fully_occluded
 
-# Define observer, occluder, and occluded body
-observer = Point([0, 0, 0])
-sphere = Sphere([0, 0, -10], 5)
-cylinder = Cylinder([0, 0, -15], [0, 0, 1], 2, 5)
+observer = Point([0.0, 0.0, 0.0])
+sphere = Sphere([0.0, 0.0, -10.0], 5.0)
+cylinder = Cylinder(
+    center=[0.0, 0.0, -15.0],
+    axis=[0.0, 0.0, 1.0],
+    radius=2.0,
+    height=5.0,
+)
 
-# Check occlusion
 is_occluded = is_fully_occluded(observer, sphere, cylinder)
-print(f"Cylinder is {'occluded' if is_occluded else 'visible'}")
+print(is_occluded)
 ```
 
-## Mathematical Background
+### With diagnostic details
 
-### Shadow Cone (Umbra)
+```python
+result, details = is_fully_occluded(observer, sphere, cylinder, return_details=True)
 
-For a spherical occluder with center C and radius R, viewed from observer position A, the shadow cone (umbra) is defined by:
-
-- **Apex**: Observer position A
-- **Axis**: Unit vector from A toward C
-- **Half-angle**: α = arcsin(R / |AC|)
-
-### Cylinder Occlusion Criterion
-
-For a cylinder to be fully occluded, both its circular edges must be completely inside the shadow cone. For each circular edge:
-
-1. Parameterize the circle: P(φ) = C + R·(u·cos(φ) + v·sin(φ))
-2. Find the point with maximum angle to cone axis by solving f'(φ) = 0
-3. Using Weierstrass substitution s = tan(φ/2), this becomes a quartic equation
-4. The cylinder is occluded if the maximum angle ≤ cone half-angle for both edges
-
-### Quartic Equation
-
-The critical points are found by solving:
-```
-p4·s^4 + p3·s^3 + p2·s^2 + p1·s + p0 = 0
+print("Occluded:", result)
+print(details)
 ```
 
-Where coefficients are derived from geometric parameters (see paper for full derivation).
+## Supported Geometries
 
-## API Reference
+The current library supports:
 
-### Primitives
+- `Point`
+- `Sphere`
+- `Cylinder`
+- `ConeBody`
+- `Cuboid`
+- `Prism`
+- `Frustum`
+- `ConvexBody`
 
-- `Point(position)`: 3D point observer
-- `Sphere(center, radius)`: Spherical occluder
-- `Cylinder(center, axis, radius, height)`: Cylindrical body
-- `ConeBody(apex, base_center, base_radius)`: Conical body
-- `Cuboid(center, axes, dimensions)`: Rectangular box
-- `Prism(center, axis, n_sides, circumradius, height)`: Regular N-sided prism
-- `Frustum(bottom_center, top_center, bottom_radius, top_radius, n_sides)`: Truncated pyramid
-- `ConvexBody(vertices, support_func)`: Generic convex body
-
-### Main Function
+Typical usage entry point:
 
 ```python
 is_fully_occluded(observer, sphere, body, return_details=False)
 ```
 
-Returns `True` if body is fully occluded by sphere from observer's viewpoint.
+## Mathematical Notes
+
+### Shadow cone
+
+Given observer \(A\) and spherical occluder \(S\) with center \(C\) and radius \(R\), the shadow cone is defined by:
+
+- **apex**: \(A\)
+- **axis**: direction from \(A\) to \(C\)
+- **half-angle**:
+  \[
+  \alpha = \arcsin\left(\frac{R}{\|C-A\|}\right)
+  \]
+
+### Cylinder criterion
+
+For a cylinder, full occlusion reduces to checking whether both circular boundary rims are fully contained in the shadow cone.
+
+After parameterizing a circular rim,
+\[
+P(\phi)=C + R(u\cos\phi + v\sin\phi),
+\]
+the extremal angular condition can be reduced to a quartic polynomial in the Weierstrass variable
+\[
+s=\tan(\phi/2).
+\]
+
+This yields a closed-form algebraic decision pipeline rather than a sampling-based approximation.
+
+## Validation and Benchmarks
+
+The implementation has been extensively tested through:
+
+- unit tests,
+- randomized numerical validation,
+- dense surface sampling cross-checks,
+- adversarial near-boundary benchmarks.
+
+In ordinary random scenes, sampling-based methods may appear competitive.  
+However, in near-tangent and boundary-focused cases, analytical determination remains deterministic while sampling-based methods can suffer from discretization error.
+
+Benchmark scripts are available in:
+
+```text
+benchmarks/
+```
 
 ## Testing
 
-Run tests with pytest:
+Run the test suite:
 
 ```bash
-pytest tests/ -v
+pytest tests -v
 ```
-
-### Numerical Validation
-
-The analytical判定 for cylinders is validated against dense ray sampling (ground truth) with 10,000+ random configurations. The判定 matches ground truth 100% within numerical tolerance.
 
 ## Project Structure
 
-```
+```text
 occlusion-geometry/
 ├── src/occlusion_geometry/
-│   ├── primitives/      # Geometric primitives
-│   ├── core/            # Core algorithms (shadow cone, quartic solver)
-│   ├── analytic/        # Analytical判定 for each geometry
-│   ├── transforms/      # Coordinate transformations
-│   └── occlusion.py     # Unified API
+│   ├── primitives/
+│   ├── core/
+│   ├── analytic/
+│   ├── transforms/
+│   └── occlusion.py
 ├── tests/
-│   ├── numerical/       # Numerical validation tests
-│   └── test_*.py        # Unit tests
-└── benchmarks/          # Performance benchmarks
+├── benchmarks/
+└── README.md
+```
+
+## Citation
+
+If you use this library in academic work, please cite the accompanying paper.
+
+```bibtex
+@misc{occlusion_geometry_2025,
+  title={Exact Analytical Occlusion Determination for Convex Geometries under Spherical Occlusion},
+  author={Bing-Yu Research Team},
+  year={2025},
+  note={Software available at https://github.com/Bing-Yu-Research/occlusion-geometry}
+}
 ```
 
 ## License
 
-MIT License
-
-## Citation
-
-If you use this library in your research, please cite the accompanying paper on analytical occlusion判定.
+This project is released under the MIT License.

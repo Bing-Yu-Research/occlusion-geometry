@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "occlusion-geometry"
-version = "0.1.0"
-description = "Exact analytical occlusion判定 for convex geometries"
+version = "0.1.1"
+description = "Exact and efficient occlusion determination for convex geometries under spherical occlusion"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Occlusion Geometry Team"}
+    {name = "Wei Siyu"},
+    {name = "Zhao Xuanbing"}
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -43,9 +44,9 @@ benchmark = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/occlusion-geometry/occlusion-geometry"
-Documentation = "https://occlusion-geometry.readthedocs.io"
-Repository = "https://github.com/occlusion-geometry/occlusion-geometry"
+Homepage = "https://github.com/Bing-Yu-Research/occlusion-geometry"
+Documentation = "https://github.com/Bing-Yu-Research/occlusion-geometry#readme"
+Repository = "https://github.com/Bing-Yu-Research/occlusion-geometry"
 
 [tool.setuptools.packages.find]
 where = ["src"]
